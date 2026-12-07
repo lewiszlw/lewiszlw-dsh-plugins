@@ -22,8 +22,6 @@ window.__ModuleLoader__.load({
     const SECTION_ID = 'quick-commands'
     const DOCK_ID = 'quick-commands-dock'
     const API_PATH = '/api/quick-commands'
-    /** Key the previous browser-only version wrote; read once to migrate. */
-    const LEGACY_KEY = 'dsh-quick-commands.items.v1'
     const EMPTY = []
 
     const DICTS = {
@@ -126,8 +124,7 @@ window.__ModuleLoader__.load({
     /* ------------------------------------------------------------------ *
      * Store: the Host is authoritative. `snapshot.phase` drives the loading
      * and error states; local edits are optimistic and saved through the
-     * authenticated route, never into localStorage (the old key is only read
-     * once to migrate commands written by the browser-only version).
+     * authenticated route. The browser keeps no copy of the commands.
      * ------------------------------------------------------------------ */
 
     let snapshot = { phase: 'idle', items: [], error: null, saving: false, saveError: null }
@@ -136,7 +133,6 @@ window.__ModuleLoader__.load({
     let saveTimer = null
     let saving = false
     let pendingSave = false
-    let legacyPending = false
 
     function emit() {
       for (const listener of Array.from(listeners)) listener()
@@ -185,23 +181,6 @@ window.__ModuleLoader__.load({
       return result
     }
 
-    function readLegacy() {
-      try {
-        const raw = window.localStorage.getItem(LEGACY_KEY)
-        return raw === null ? [] : sanitize(JSON.parse(raw))
-      } catch (_error) {
-        return []
-      }
-    }
-
-    function clearLegacy() {
-      try {
-        window.localStorage.removeItem(LEGACY_KEY)
-      } catch (_error) {
-        // A browser that refuses the removal keeps the old copy; it is no longer read.
-      }
-    }
-
     function loadItems() {
       if (snapshot.phase === 'ready') return Promise.resolve()
       if (loading !== null) return loading
@@ -213,15 +192,7 @@ window.__ModuleLoader__.load({
           if (!response.ok || payload === null || payload.ok !== true || !Array.isArray(payload.value)) {
             throw new Error('HTTP ' + String(response.status))
           }
-          const items = sanitize(payload.value)
-          const legacy = items.length === 0 ? readLegacy() : []
-          if (legacy.length > 0) {
-            legacyPending = true
-            setSnapshot({ phase: 'ready', items: legacy, error: null })
-            scheduleSave()
-          } else {
-            setSnapshot({ phase: 'ready', items, error: null })
-          }
+          setSnapshot({ phase: 'ready', items: sanitize(payload.value), error: null })
         } catch (error) {
           console.warn('[quick-commands] could not load the commands from the Host', error)
           setSnapshot({ phase: 'error', error: String(error && error.message ? error.message : error) })
@@ -268,10 +239,6 @@ window.__ModuleLoader__.load({
         const payload = await response.json().catch(() => null)
         if (!response.ok || payload === null || payload.ok !== true) {
           throw new Error((payload && payload.error) || ('HTTP ' + String(response.status)))
-        }
-        if (legacyPending) {
-          legacyPending = false
-          clearLegacy()
         }
         setSnapshot({ saving: false, saveError: null })
         if (pendingSave) scheduleSave()

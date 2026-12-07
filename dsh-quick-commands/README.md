@@ -27,8 +27,7 @@ DSH（DeepSeek Harness）快捷指令插件：在会话输入框上方固定显�
   `storage-domain` 行路由到 JSON 后端），落盘为 `$DSH_HOME/storages/quick_commands.json`。同一台
   Host 上的所有浏览器、所有会话共享这份列表，重启后保留。
 - 浏览器通过鉴权路由 `GET/PUT /api/quick-commands` 读写，写入由 storage domain 原子落盘；浏览器
-  本地不再保存。首次加载时，如果 Host 列表为空且浏览器里还有旧版本写在 `localStorage` 的
-  `dsh-quick-commands.items.v1`，会把它迁移到 Host，成功后删除该旧键。
+  本地不保存任何副本，也不读取 `localStorage`。
 - 直接删除 `$DSH_HOME/storages/quick_commands.json` 即可清空指令（下次打开按空列表重建）。
 - 工作区指令按会话所属工作区匹配；工作区被删除后，原来的工作区指令不再显示，可在设置中改回「所有工作区」。
 - 与快捷短语插件（`dsh-quick-phrases`）互不依赖，可以同时安装。
