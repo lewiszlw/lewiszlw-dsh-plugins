@@ -1,11 +1,12 @@
 # lewiszlw-dsh-plugins
 
-一个 DSH（DeepSeek Harness）profile bundle 仓库，当前 bundle 包含两个插件：
+一个 DSH（DeepSeek Harness）profile bundle 仓库，当前 bundle 包含三个插件：
 
 | 插件 | 版本 | 作用 |
 | --- | --- | --- |
 | `dsh-magpie-connect` | `0.9.2` | 把 Magpie 网关上的模型接进 DSH 模型选择器（原生 LLM 适配器） |
 | `dsh-quick-commands` | `0.1.0` | 输入框上方固定一排快捷指令按钮，支持通用指令与按工作区分组的指令 |
+| `dsh-session-panel-git-branch` | `0.1.0` | 在会话面板的“环境”区块显示当前环境的 git 分支名 |
 
 `dsh-quick-commands` 是本 bundle 的一部分（作为根 bundle 的依赖），不是另一个要单独安装的 bundle。
 
@@ -13,13 +14,21 @@
 
 ```
 lewiszlw-dsh-plugins/
-├── package.json          # 本 bundle：dsh.bundle.patch；依赖 dsh-magpie-connect、zod 和 link:./dsh-quick-commands
-├── cordis.patch.yml      # 本 bundle 层：插入 dsh-magpie-connect、quick-commands 两行
+├── package.json          # 本 bundle：dsh.bundle.patch；依赖 dsh-magpie-connect、zod 和两个 link: 插件
+├── cordis.patch.yml      # 本 bundle 层：插入 dsh-magpie-connect、quick-commands、session-panel-git-branch 行
 ├── README.md
-└── dsh-quick-commands/   # 快捷指令插件（本 bundle 的依赖，不是独立 bundle）
-    ├── package.json      # dsh.client（web）；zod 依赖 + storage-domain peer，没有 dsh.bundle
-    ├── index.js          # Host 半边：quick_commands storage domain + /api/quick-commands
-    ├── client.js         # 指令行 + 设置页
+├── dsh-quick-commands/   # 快捷指令插件（本 bundle 的依赖，不是独立 bundle）
+│   ├── package.json      # dsh.client（web）；zod 依赖 + storage-domain peer，没有 dsh.bundle
+│   ├── index.js          # Host 半边：quick_commands storage domain + /api/quick-commands
+│   ├── client.js         # 指令行 + 设置页
+│   ├── locale/{zh,en}.json
+│   ├── icon.svg
+│   └── README.md
+└── dsh-session-panel-git-branch/  # Git 分支插件（本 bundle 的依赖，不是独立 bundle）
+    ├── package.json      # dsh.client（web）+ zod 依赖，没有 dsh.bundle
+    ├── git.js            # 读取 .git/HEAD（本地与远程共用）
+    ├── index.js          # Host 半边：/api/session-panel-git-branch
+    ├── client.js         # 会话面板 Environment 行
     ├── locale/{zh,en}.json
     ├── icon.svg
     └── README.md
@@ -27,12 +36,12 @@ lewiszlw-dsh-plugins/
 
 `package.json` 里的 `dependencies` 决定装哪些插件，`cordis.patch.yml` 里的插入行决定它们怎么挂载。
 插件行 `name` 与 bundle 依赖同名，app-boot 会把行绑定到本 bundle 自己的那份副本上（Host 与 Web
-客户端模块图都从该副本加载），所以安装本 bundle 后不需要再单独安装这两个插件。
+客户端模块图都从该副本加载），所以安装本 bundle 后不需要再单独安装这些插件。
 
 ## 安装
 
 ```sh
-# 先在仓库里装依赖（dsh-magpie-connect 的副本 + dsh-quick-commands 的链接）
+# 先在仓库里装依赖（dsh-magpie-connect 的副本 + 两个 link: 插件）
 pnpm install --dir /home/linwei/workspace/lewiszlw-dsh-plugins
 
 # 再把本 bundle 装进 profile
@@ -53,10 +62,15 @@ dsh plugin --profile <profile> add /home/linwei/workspace/lewiszlw-dsh-plugins
   输入框上方的按钮即可使用；输入框为空时直接发送，已有内容时插入光标处。指令是 Host 数据，
   保存在 `$DSH_HOME/storages/quick_commands.json`，同一台 Host 的所有浏览器共享，细节见
   [`dsh-quick-commands/README.md`](dsh-quick-commands/README.md)。
+- **Git 分支**：无需配置。打开会话面板（会话头部的面板开关），在 **环境** 区块即显示当前
+  工作目录（或所选执行环境）的 git 分支；每 30 秒刷新，非 git 仓库不显示。细节见
+  [`dsh-session-panel-git-branch/README.md`](dsh-session-panel-git-branch/README.md)。
 
 ## 注意
 
 - 不要再单独安装 `dsh-quick-commands/`：它现在只是本 bundle 的依赖，没有自己的 bundle 层。
+- `dsh-session-panel-git-branch` 同样只是本 bundle 的依赖；它需要会话处于活动状态，远程执行环境还需要
+  profile 里的 `environments` 服务（Web profile 的 Environment bundle 提供）。
 - `dsh-quick-commands` 的 Host 半边使用 profile 的 `storage-domain`（Web profile 默认有），
   `zod` 由本 bundle 的 `pnpm install` 装进 `node_modules`。
 - 同一个 profile 里**不要**同时选中本 bundle 和 `dsh-magpie-connect` 自己的 bundle：两者都会

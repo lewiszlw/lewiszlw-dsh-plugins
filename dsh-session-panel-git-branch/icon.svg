@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Git branch">
+  <g fill="none" stroke="#4C6FFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="13" cy="9.5" r="3.4"/>
+    <circle cx="13" cy="26.5" r="3.4"/>
+    <circle cx="23" cy="13" r="3.4"/>
+    <path d="M13 12.9v10.2"/>
+    <path d="M23 16.4c0 4.1-4.4 4.6-9 5.5"/>
+  </g>
+</svg>

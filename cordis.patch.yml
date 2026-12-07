@@ -1,6 +1,6 @@
 # lewiszlw-dsh-plugins — profile bundle layer.
 #
-# Inserts both plugins this bundle owns. Each row's package is a dependency of
+# Inserts the plugins this bundle owns. Each row's package is a dependency of
 # this bundle (installed into ./node_modules by pnpm), so the profile resolves
 # the plugins from this bundle instead of the dsh installation.
 #
@@ -13,4 +13,7 @@
       config: {}
     - id: quick-commands
       name: 'dsh-quick-commands'
+      config: {}
+    - id: session-panel-git-branch
+      name: 'dsh-session-panel-git-branch'
       config: {}

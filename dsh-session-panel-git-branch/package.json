@@ -1,0 +1,38 @@
+{
+  "name": "dsh-session-panel-git-branch",
+  "version": "0.1.0",
+  "description": "DSH Git 分支：在会话面板的“环境”区块显示当前工作目录（或所选执行环境）的 git 分支名；detached HEAD 显示短哈希，非 git 仓库时隐藏。",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "dsh": "^0.2.3-alpha.4",
+    "node": ">=20"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "git.js",
+    "client.js",
+    "locale/*.json",
+    "icon.svg",
+    "README.md"
+  ],
+  "dependencies": {
+    "zod": "^4.6.6"
+  },
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-session-panel"
+      ]
+    }
+  }
+}

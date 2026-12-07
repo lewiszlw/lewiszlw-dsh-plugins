@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Git branch",
+    "description": "Shows the git branch of the Session's working directory, or of the execution environment its tool calls use, in the Session panel's Environment section. A detached HEAD shows its short commit hash and a directory that is not a git repository shows nothing; the row refreshes every 30 seconds."
+  }
+}
