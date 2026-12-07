@@ -90,11 +90,9 @@ window.__ModuleLoader__.load({
       '.dqc-panel{display:flex;flex-direction:column;gap:12px;width:100%;max-width:720px;min-width:0}' +
       '.dqc-title{margin:0;font-size:16px;font-weight:600;color:var(--dsw-alias-label-primary);font-family:inherit}' +
       '.dqc-help{margin:0;font-size:12px;line-height:1.6;color:var(--dsw-alias-label-secondary);font-family:inherit}' +
-      '.dqc-empty{margin:0;padding:18px 12px;border:1px dashed var(--dsw-alias-border-l2);border-radius:10px;' +
+      '.dqc-empty,.dqc-state{margin:0;padding:18px 12px;border:1px dashed var(--dsw-alias-border-l2);border-radius:10px;' +
       'color:var(--dsw-alias-label-secondary);font-size:13px;text-align:center;font-family:inherit}' +
-      '.dqc-state{margin:0;padding:18px 12px;border:1px dashed var(--dsw-alias-border-l2);border-radius:10px;' +
-      'color:var(--dsw-alias-label-secondary);font-size:13px;text-align:center;font-family:inherit;' +
-      'display:flex;flex-direction:column;gap:10px;align-items:center}' +
+      '.dqc-state{display:flex;flex-direction:column;gap:10px;align-items:center}' +
       '.dqc-warn{margin:0;padding:8px 10px;border:1px solid var(--dsw-alias-state-error-primary);border-radius:8px;' +
       'color:var(--dsw-alias-state-error-primary);font-size:12px;display:flex;gap:8px;align-items:center;' +
       'justify-content:space-between;flex-wrap:wrap;font-family:inherit}' +
@@ -127,7 +125,7 @@ window.__ModuleLoader__.load({
      * authenticated route. The browser keeps no copy of the commands.
      * ------------------------------------------------------------------ */
 
-    let snapshot = { phase: 'idle', items: [], error: null, saving: false, saveError: null }
+    let snapshot = { phase: 'idle', items: [], error: null, saveError: null }
     const listeners = new Set()
     let loading = null
     let saveTimer = null
@@ -159,26 +157,7 @@ window.__ModuleLoader__.load({
     }
 
     function firstLine(text) {
-      const line = text.split('\n')[0].trim()
-      return line.length > 24 ? line.slice(0, 24) + '…' : line
-    }
-
-    function sanitize(value) {
-      if (!Array.isArray(value)) return []
-      const result = []
-      for (const item of value) {
-        if (item === null || typeof item !== 'object') continue
-        const text = typeof item.text === 'string' ? item.text : ''
-        const rawLabel = typeof item.label === 'string' ? item.label.trim() : ''
-        if (rawLabel === '' && text.trim() === '') continue
-        result.push({
-          id: typeof item.id === 'string' && item.id !== '' ? item.id : newId(),
-          label: rawLabel,
-          text,
-          workspaceId: typeof item.workspaceId === 'string' && item.workspaceId !== '' ? item.workspaceId : null,
-        })
-      }
-      return result
+      return text.split('\n')[0].trim()
     }
 
     function loadItems() {
@@ -192,7 +171,7 @@ window.__ModuleLoader__.load({
           if (!response.ok || payload === null || payload.ok !== true || !Array.isArray(payload.value)) {
             throw new Error('HTTP ' + String(response.status))
           }
-          setSnapshot({ phase: 'ready', items: sanitize(payload.value), error: null })
+          setSnapshot({ phase: 'ready', items: payload.value, error: null })
         } catch (error) {
           console.warn('[quick-commands] could not load the commands from the Host', error)
           setSnapshot({ phase: 'error', error: String(error && error.message ? error.message : error) })
@@ -228,7 +207,7 @@ window.__ModuleLoader__.load({
       if (saving || !pendingSave || snapshot.phase !== 'ready') return Promise.resolve()
       pendingSave = false
       saving = true
-      setSnapshot({ saving: true, saveError: null })
+      setSnapshot({ saveError: null })
       const commands = snapshot.items.filter(item => item.label.trim() !== '' || item.text.trim() !== '')
       return fetch(API_PATH, {
         method: 'PUT',
@@ -240,12 +219,12 @@ window.__ModuleLoader__.load({
         if (!response.ok || payload === null || payload.ok !== true) {
           throw new Error((payload && payload.error) || ('HTTP ' + String(response.status)))
         }
-        setSnapshot({ saving: false, saveError: null })
+        setSnapshot({ saveError: null })
         if (pendingSave) scheduleSave()
       }).catch((error) => {
         console.warn('[quick-commands] could not save the commands to the Host', error)
         pendingSave = true
-        setSnapshot({ saving: false, saveError: String(error && error.message ? error.message : error) })
+        setSnapshot({ saveError: String(error && error.message ? error.message : error) })
       }).finally(() => {
         saving = false
       })
