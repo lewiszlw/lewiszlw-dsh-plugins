@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Quick commands",
+    "description": "Add general commands or commands limited to one workspace, then click a chip above the composer to send it; when the composer already holds text, the command is inserted at the caret instead. Chips stay fixed above the composer, commands are stored on the Host and shared by every browser, and Settings → Quick commands edits only the list."
+  }
+}
