@@ -20,6 +20,3 @@
     - id: gogs-cli
       name: 'dsh-gogs-cli'
       config: {}
-    - id: session-telecom-tool
-      name: 'dsh-tool-session-telecom'
-      config: {}
