@@ -1,0 +1,25 @@
+{
+  "name": "dsh-gogs-cli",
+  "version": "0.1.0",
+  "description": "DSH Gogs skill: ships the gh-style gogs-cli (Python, MIT) and registers it as the gogs-cli skill for repositories, issues, labels, and pull requests.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "dsh": "^0.2.3-alpha.4",
+    "node": ">=20"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "skills",
+    "LICENSE",
+    "locale/*.json",
+    "icon.svg",
+    "README.md"
+  ]
+}

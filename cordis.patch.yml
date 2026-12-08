@@ -17,3 +17,6 @@
     - id: session-panel-git-branch
       name: 'dsh-session-panel-git-branch'
       config: {}
+    - id: gogs-cli
+      name: 'dsh-gogs-cli'
+      config: {}

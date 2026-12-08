@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Gogs CLI",
+    "description": "Registers the gogs-cli skill: ships the gh-style Gogs CLI (Python) for repositories, issues, and labels over the API, plus pull requests through headless Web forms verified through the API. The agent loads the skill and runs `python3 scripts/gogs-cli` with bash; configuration follows GOGS_BASE_URL, GOGS_TOKEN, and GOGS_USERNAME/GOGS_PASSWORD."
+  }
+}

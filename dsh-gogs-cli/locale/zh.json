@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Gogs CLI",
+    "description": "注册 gogs-cli skill：随插件附带 gh 风格的 Gogs Python CLI（仓库/Issue/标签走 API，PR 走无头 Web 表单并用 API 校验）。Agent 加载 skill 后用 bash 运行 `python3 scripts/gogs-cli`；配置沿用 GOGS_BASE_URL、GOGS_TOKEN、GOGS_USERNAME/PASSWORD。"
+  }
+}
