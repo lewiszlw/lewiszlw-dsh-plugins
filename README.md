@@ -85,6 +85,10 @@ dsh plugin --profile <profile> add /home/linwei/workspace/lewiszlw-dsh-plugins
 - 不要再单独安装 `dsh-quick-commands/`：它现在只是本 bundle 的依赖，没有自己的 bundle 层。
 - `dsh-session-panel-git-branch` 同样只是本 bundle 的依赖；它需要会话处于活动状态，远程执行环境还需要
   profile 里的 `environments` 服务（Web profile 的 Environment bundle 提供）。
+- 本 bundle 的 `cordis.patch.yml` 还会把 `@deepseek-ai/dsh-web-app` 的官方
+  `tool-session-control` 行设为 `disabled: false`，从而在 Web profile 启用官方
+  `session_send_message`（按 Session ID 给其他会话发文本消息）。该行只存在于 Web 组合；
+  非 Web profile 会提示找不到该行并跳过。需要目标会话 ID，工具本身不提供会话列表/读取能力。
 - `dsh-gogs-cli` 同样只是本 bundle 的依赖；它注册 `gogs-cli` skill（不是工具），CLI 位于
   `dsh-gogs-cli/skills/gogs-cli/scripts/`，运行环境需要 **Python 3**（stdlib）；远程执行环境需要
   同步该目录或切回本地主机运行。
