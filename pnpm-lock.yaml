@@ -20,6 +20,9 @@ importers:
       dsh-session-panel-git-branch:
         specifier: link:./dsh-session-panel-git-branch
         version: link:dsh-session-panel-git-branch
+      dsh-tool-session-telecom:
+        specifier: link:./dsh-tool-session-telecom
+        version: link:dsh-tool-session-telecom
       zod:
         specifier: ^4.6.6
         version: 4.6.7

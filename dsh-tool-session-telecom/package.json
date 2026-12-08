@@ -1,0 +1,40 @@
+{
+  "name": "dsh-tool-session-telecom",
+  "version": "0.1.0",
+  "description": "跨目录 / 跨项目的 DSH 会话通话 Agent 工具（裁剪版）：保留 session_telecom，移除会话列表右键菜单与客户端 UI。Based on dsh-session-telecom 1.5.0 (MIT).",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "README.md",
+    "LICENSE"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.1",
+    "@deepseek-ai/dsh-llm": "^0.2.0-rc.2",
+    "@deepseek-ai/dsh-tools": "^0.2.0-rc.2"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-llm": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-tools": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22",
+    "dsh": "^0.2.3-alpha.4"
+  }
+}

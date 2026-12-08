@@ -20,8 +20,13 @@ Mirrors the GitHub CLI (`gh`) command surface.
 
 This skill ships the CLI at `scripts/gogs-cli` below the skill's base directory
 and needs only Python 3 (stdlib) in the execution environment where commands
-run. Invoke it from that base directory, for example
-`python3 scripts/gogs-cli repo view --json`; no PATH install is needed.
+run. Run it by absolute path from the project directory, so the default
+`OWNER/REPO` and `<repo>/.gogs.local.env` resolve against that project:
+
+    python3 <base-directory>/scripts/gogs-cli repo view --json
+
+(From the skill directory itself, pass an explicit OWNER/REPO and keep
+credentials in ~/.config/gogs-cli/config.)
 
 Config (loaded from disk, never printed):
 - `~/.config/gogs-cli/config` → `GOGS_TOKEN` (required for API ops).

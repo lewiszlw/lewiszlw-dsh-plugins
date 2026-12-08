@@ -7,13 +7,15 @@ DSH（DeepSeek Harness）插件：把 [summerway/pi-gogs-cli](https://github.com
 
 1. 随包附带 `gogs-cli`（Python 3 stdlib，MIT，代码原样取自 pi-gogs-cli）；
 2. 把它注册成运行时 skill **`gogs-cli`**；
-3. Agent 需要操作 Gogs 时先加载这个 skill，再从 skill 的 base directory 运行：
+3. Agent 需要操作 Gogs 时先加载这个 skill，然后从**项目目录**用绝对路径运行：
 
 ```sh
-python3 scripts/gogs-cli <repo|issue|label|pr> ...
+python3 <skill-base>/scripts/gogs-cli <repo|issue|label|pr> ...
 ```
 
-`skill` 工具会显示这个 skill 的 base directory，CLI 也在 `scripts/` 下，因此不依赖 PATH 安装。
+`skill` 工具会显示这个 skill 的 base directory。用绝对路径、保持 cwd 在项目目录，
+CLI 才能按上游行为从项目 `origin` remote 推导默认 `OWNER/REPO`、读取项目里的
+`.gogs.local.env`；不依赖 PATH 安装。
 
 ## 命令
 

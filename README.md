@@ -1,6 +1,6 @@
 # lewiszlw-dsh-plugins
 
-一个 DSH（DeepSeek Harness）profile bundle 仓库，当前 bundle 包含四个插件：
+一个 DSH（DeepSeek Harness）profile bundle 仓库，当前 bundle 包含五个插件：
 
 | 插件 | 版本 | 作用 |
 | --- | --- | --- |
@@ -8,15 +8,16 @@
 | `dsh-quick-commands` | `0.1.0` | 输入框上方固定一排快捷指令按钮，支持通用指令与按工作区分组的指令 |
 | `dsh-session-panel-git-branch` | `0.1.0` | 在会话面板的“环境”区块显示当前环境的 git 分支名 |
 | `dsh-gogs-cli` | `0.1.0` | Gogs skill：附带 gh 风格的 `gogs-cli`（Python），注册为 `gogs-cli` skill，覆盖仓库/Issue/标签/PR |
+| `dsh-tool-session-telecom` | `0.1.0` | 跨目录 DSH 会话通话 Agent 工具（裁剪版）：保留 `session_telecom`，移除会话列表右键菜单与客户端 UI |
 
-`dsh-quick-commands`、`dsh-session-panel-git-branch`、`dsh-gogs-cli` 都是本 bundle 的依赖，不是需要单独安装的 bundle。
+`dsh-quick-commands`、`dsh-session-panel-git-branch`、`dsh-gogs-cli`、`dsh-tool-session-telecom` 都是本 bundle 的依赖，不是需要单独安装的 bundle。
 
 ## 结构
 
 ```
 lewiszlw-dsh-plugins/
-├── package.json          # 本 bundle：dsh.bundle.patch；依赖 dsh-magpie-connect、zod 和三个 link: 插件
-├── cordis.patch.yml      # 本 bundle 层：插入 dsh-magpie-connect、quick-commands、session-panel-git-branch、gogs 行
+├── package.json          # 本 bundle：dsh.bundle.patch；依赖 dsh-magpie-connect、zod 和四个 link: 插件
+├── cordis.patch.yml      # 本 bundle 层：插入 dsh-magpie-connect、quick-commands、session-panel-git-branch、gogs、session-telecom-tool 行
 ├── README.md
 ├── dsh-quick-commands/   # 快捷指令插件（本 bundle 的依赖，不是独立 bundle）
 │   ├── package.json      # dsh.client（web）；zod 依赖 + storage-domain peer，没有 dsh.bundle
@@ -33,13 +34,18 @@ lewiszlw-dsh-plugins/
 │   ├── locale/{zh,en}.json
 │   ├── icon.svg
 │   └── README.md
-└── dsh-gogs-cli/             # Gogs skill 插件（本 bundle 的依赖，不是独立 bundle）
-    ├── package.json      # Host 插件；没有 dsh.bundle
-    ├── index.js          # 注册 gogs-cli 运行时 skill（resourceBase 指向 skills/gogs-cli）
-    ├── skills/gogs-cli/  # SKILL.md + scripts/gogs-cli（Python）+ references/gogs-api.md
-    ├── LICENSE           # 上游 pi-gogs-cli 的 MIT 许可
-    ├── locale/{zh,en}.json
-    ├── icon.svg
+├── dsh-gogs-cli/         # Gogs skill 插件（本 bundle 的依赖，不是独立 bundle）
+│   ├── package.json      # Host 插件；没有 dsh.bundle
+│   ├── index.js          # 注册 gogs-cli 运行时 skill（resourceBase 指向 skills/gogs-cli）
+│   ├── skills/gogs-cli/  # SKILL.md + scripts/gogs-cli（Python）+ references/gogs-api.md
+│   ├── LICENSE           # 上游 pi-gogs-cli 的 MIT 许可
+│   ├── locale/{zh,en}.json
+│   ├── icon.svg
+│   └── README.md
+└── dsh-tool-session-telecom/  # 会话通话工具（本 bundle 的依赖，不是独立 bundle）
+    ├── package.json      # Host 插件；没有 dsh.bundle、没有 dsh.client
+    ├── lib/              # session_telecom 工具 + 投递/读取/唤醒逻辑
+    ├── LICENSE           # 上游 dsh-session-telecom 的 MIT 许可
     └── README.md
 ```
 
@@ -77,7 +83,7 @@ dsh plugin --profile <profile> add /home/linwei/workspace/lewiszlw-dsh-plugins
 - **Gogs**：skill + CLI 形式，配置沿用 gogs-cli。在进程环境（如 `$DSH_HOME/.env`）、
   `<repo>/.gogs.local.env` 或 `~/.config/gogs-cli/config` 里设置 `GOGS_BASE_URL`、`GOGS_TOKEN`；
   PR 的列表与写操作还需要 `GOGS_USERNAME`、`GOGS_PASSWORD`（无头 Web 表单）。Agent 加载
-  `gogs-cli` skill 后运行 `python3 scripts/gogs-cli ...`。细节见
+  `gogs-cli` skill 后，从项目目录用绝对路径运行 `python3 <skill-base>/scripts/gogs-cli ...`。细节见
   [`dsh-gogs-cli/README.md`](dsh-gogs-cli/README.md)。
 
 ## 注意
@@ -88,6 +94,9 @@ dsh plugin --profile <profile> add /home/linwei/workspace/lewiszlw-dsh-plugins
 - `dsh-gogs-cli` 同样只是本 bundle 的依赖；它注册 `gogs-cli` skill（不是工具），CLI 位于
   `dsh-gogs-cli/skills/gogs-cli/scripts/`，运行环境需要 **Python 3**（stdlib）；远程执行环境需要
   同步该目录或切回本地主机运行。
+- `dsh-tool-session-telecom` 是上游 `dsh-session-telecom` 的裁剪 fork：只有 Host 侧
+  `session_telecom` 工具，没有会话列表右键菜单/发送对话框/重启 UI。不要和上游
+  `dsh-session-telecom` 同时启用（同名工具会重复）；需要 UI 时用上游。
 - `dsh-quick-commands` 的 Host 半边使用 profile 的 `storage-domain`（Web profile 默认有），
   `zod` 由本 bundle 的 `pnpm install` 装进 `node_modules`。
 - 同一个 profile 里**不要**同时选中本 bundle 和 `dsh-magpie-connect` 自己的 bundle：两者都会
