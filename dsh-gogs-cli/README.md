@@ -5,7 +5,7 @@ DSH（DeepSeek Harness）插件：把 [summerway/pi-gogs-cli](https://github.com
 
 插件不注册 Agent 工具，而是：
 
-1. 随包附带 `gogs-cli`（Python 3 stdlib，MIT，代码原样取自 pi-gogs-cli）；
+1. 随包附带 `gogs-cli`（Python 3 stdlib，MIT，基于 pi-gogs-cli 并按本机实例做过修改）；
 2. 把它注册成运行时 skill **`gogs-cli`**；
 3. Agent 需要操作 Gogs 时先加载这个 skill，然后从**项目目录**用绝对路径运行：
 
@@ -25,11 +25,13 @@ CLI 才能按上游行为从项目 `origin` remote 推导默认 `OWNER/REPO`、�
 gogs-cli repo  view|list
 gogs-cli issue list|view|create|edit|close|reopen|comment|develop
 gogs-cli label list
-gogs-cli pr    list|view|create|merge|close|reopen
+gogs-cli pr    list|view|comment|create|merge|close|reopen
 ```
 
 - 仓库 / Issue / 标签使用 Gogs API；PR 没有 API，list/create/merge/close/reopen 通过无头 Web
-  表单提交，并在报告成功前用 API 复核。
+  表单提交，并在报告成功前用 API 复核；`pr comment` 走 issues comments API 并回读确认。
+- `pr create` 的 `--base` 默认取仓库 `default_branch`（本实例为 `master`，失败回退 `develop`）；
+  `--head` 会先校验非 detached、不等于 base、且远端分支存在，再打开 compare 表单。
 - 默认 `OWNER/REPO` 来自当前目录的 `origin` remote，或显式传 `OWNER/REPO`。
 - 完整说明与端点映射见 [`skills/gogs-cli/SKILL.md`](skills/gogs-cli/SKILL.md) 与
   [`skills/gogs-cli/references/gogs-api.md`](skills/gogs-cli/references/gogs-api.md)。
@@ -56,15 +58,21 @@ gogs-cli pr    list|view|create|merge|close|reopen
   环境中运行：本地环境没问题；若会话切到 SSH/远程环境，需要把 `skills/gogs-cli/` 放到那台机器，
   或在本地环境运行（`change_host local`）。
 - PR 列表依赖 Gogs Web UI 结构；Gogs 改版后需要更新 CLI（与上游 pi-gogs-cli 同源）。
+- Gogs 0.11 的 `PATCH /issues/:n` 会接受但忽略 `labels`（实测），所以标签只在
+  `issue create --label` 时生效，`issue edit` 不提供标签编辑。
+- 本实例的 issues API 只返回 `merged`/`merged_at`，不返回 PR 的 base/head，因此
+  `pr list --json` 中的 `base.ref`/`head.ref` 为空串；`html_url`、`user.login`、`merged` 正常。
 - 未包装仓库/标签管理操作；`issue develop` 是 CLI 的本地建分支命令。
 
 ## 来源与许可
 
-- CLI：`skills/gogs-cli/scripts/gogs_cli.py`、`scripts/gogs-cli` 与上游
-  [summerway/pi-gogs-cli](https://github.com/summerway/pi-gogs-cli) 的 main 分支**逐字节一致**
-  （sha256 校验），MIT License，见 [`LICENSE`](LICENSE)。
-- `references/gogs-api.md` 原样保留；`SKILL.md` 只调整了 Setup 一段（从“在 PATH 上”改为
-  “从 skill base directory 用 python3 调用”），其余内容与上游一致。
+- 基于 [summerway/pi-gogs-cli](https://github.com/summerway/pi-gogs-cli)（MIT，见
+  [`LICENSE`](LICENSE)）。上游代码不再逐字节一致，本地修改：
+  - 修复缺 token 时的 `NameError`，改为打印配置指引；
+  - `pr create` / `issue develop` 默认 base 改为仓库 `default_branch`，增加 head 预校验；
+  - 新增 `pr comment`，`pr list --json` 补充 `html_url`/`user.login`/`merged` 等；
+  - 同步 `SKILL.md` 与 `references/gogs-api.md` 到当前实例（Gogs 0.11.97.1116）。
+- `scripts/gogs-cli` 入口未改；本地实例配置为 `http://192.168.0.164:13000`。
 
 ## 结构
 
@@ -73,10 +81,10 @@ dsh-gogs-cli/
 ├── package.json
 ├── index.js                          # 注册 gogs-cli skill（resourceBase 指向 skills/gogs-cli）
 ├── skills/gogs-cli/
-│   ├── SKILL.md                      # 上游 skill 说明（Setup 小节已适配 DSH）
+│   ├── SKILL.md                      # skill 说明（Setup 适配 DSH，命令/限制已更新）
 │   ├── scripts/gogs-cli              # 入口（上游）
-│   ├── scripts/gogs_cli.py           # CLI 实现（上游，MIT）
-│   └── references/gogs-api.md        # 端点映射（上游）
+│   ├── scripts/gogs_cli.py           # CLI 实现（基于上游修改，MIT）
+│   └── references/gogs-api.md        # 端点映射（已更新到 Gogs 0.11.97.1116）
 ├── LICENSE                           # 上游 MIT 许可
 ├── locale/{zh,en}.json
 ├── icon.svg

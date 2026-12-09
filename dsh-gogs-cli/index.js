@@ -31,7 +31,7 @@ export function apply(ctx) {
   const content = bodyOf(readFileSync(join(SKILL_DIR, 'SKILL.md'), 'utf8'))
   ctx.effect(() => ctx.skills.register({
     name: 'gogs-cli',
-    description: 'gh-style Gogs CLI (Python, shipped with this skill): repositories, issues, and labels over the Gogs API; pull requests have no API, so list/create/merge/close/reopen use headless Web forms and verify each write through the API. Run it from the project directory by absolute path: python3 <skill-base>/scripts/gogs-cli.',
+    description: 'gh-style Gogs CLI (Python, shipped with this skill): repositories, issues, and labels over the Gogs API; pull requests have no API, so list/create/merge/close/reopen use headless Web forms and pr comment uses the issues comments API, with every write verified through the API. Run it from the project directory by absolute path: python3 <skill-base>/scripts/gogs-cli.',
     whenToUse: 'Any Gogs read or write task: viewing repositories, listing or filing issues, labels, and pull requests.',
     content,
     source: 'runtime',

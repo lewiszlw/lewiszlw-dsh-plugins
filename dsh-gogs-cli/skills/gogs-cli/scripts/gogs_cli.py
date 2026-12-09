@@ -10,8 +10,8 @@ Command tree (mirrors `gh`):
   repo   view | list                         (API)
   issue  list | view | create | edit | close | reopen | comment | develop   (API; develop = local branch)
   label  list                                (API)
-  pr     list                                (web UI scrape: no PR list API)
-  pr     view                                (API: PR read via issues endpoint)
+  pr     list                                (web UI scrape + issues API enrichment)
+  pr     view | comment                      (API: PR read/comment via issues endpoint)
   pr     create | merge | close | reopen     (web UI write + API verify)
 
 PR ops drive the Web UI via the webform engine: session-cookie login + CSRF
@@ -178,7 +178,8 @@ def _target_from_spec(repo_spec: str, repo_root: Path | None) -> Target:
     load_all_env(repo_root)
     base = resolved_web_base()
     host = urlparse(base).netloc or "gogs"
-    return Target(owner=owner, repo=repo, host=host, web_url=f"{base}/{owner}/{repo}")
+    return Target(owner=owner, repo=repo, host=host, web_url=f"{base}/{owner}/{repo}",
+                  repo_root=str(repo_root) if repo_root else "")
 
 
 def _target_from_remote(remote: str, repo_root_arg: str | None) -> Target:
@@ -292,7 +293,7 @@ def token_setup_message() -> str:
         "Create one in Gogs:",
         f"1. Log in and open: {base}/user/settings/applications",
         "2. Generate a token (for example named: gogs-cli)",
-        f"3. Save it in: {ENV_GLOBAL}",
+        f"3. Save it in: {ENV_GLOBAL_CANDIDATES[0]}",
         "",
         "Example:",
         "mkdir -p ~/.config/gogs-cli",
@@ -328,6 +329,25 @@ def read_text(body: str, body_file: str | None) -> str:
 
 def _owner_repo(t: Target) -> str:
     return f"repos/{quote(t.owner)}/{quote(t.repo)}"
+
+
+def repo_default_branch(t: Target) -> str:
+    """Repository default_branch via the API; fall back to 'develop' on failure."""
+    try:
+        data = api(t, "GET", _owner_repo(t))
+    except SystemExit as exc:
+        print(f"note: cannot read repository default_branch ({exc}); falling back to 'develop'.",
+              file=sys.stderr)
+        return "develop"
+    branch = (data.get("default_branch") or "").strip()
+    if branch:
+        return branch
+    print("note: repository has no default_branch; falling back to 'develop'.", file=sys.stderr)
+    return "develop"
+
+
+def resolve_base(t: Target, base: str | None) -> str:
+    return base or repo_default_branch(t)
 
 
 # --------------------------------------------------------------------------- #
@@ -486,7 +506,7 @@ def _slugify(text: str) -> str:
     return (re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-") or "issue")[:40]
 
 
-def issue_develop(t: Target, number: int, base: str, name: str | None, json_mode: bool) -> None:
+def issue_develop(t: Target, number: int, base: str | None, name: str | None, json_mode: bool) -> None:
     """Create a local branch off <base>, named from the issue (gh `issue develop`)."""
     if not t.repo_root:
         raise SystemExit(
@@ -497,6 +517,7 @@ def issue_develop(t: Target, number: int, base: str, name: str | None, json_mode
     root = Path(t.repo_root)
     data = api(t, "GET", f"{_owner_repo(t)}/issues/{number}")
     branch = name or f"{number}-{_slugify(data.get('title') or '')}"
+    base = resolve_base(t, base)
     run_git(root, ["checkout", "-b", branch, base])
     obj = {"issue": number, "branch": branch, "base": base, "title": data.get("title") or ""}
     emit(obj, json_mode, lambda o: print(
@@ -557,8 +578,7 @@ def _fmt_pr_list(rows: list[dict[str, Any]]) -> None:
         print("(no pull requests)")
         return
     for i in rows:
-        pr = i.get("pull_request") or {}
-        state = "merged" if pr.get("merged") else i.get("state", "open")
+        state = "merged" if i.get("merged") else i.get("state", "open")
         print(f"#{i.get('number')}\t[{state}]\t{i.get('title')}")
 
 
@@ -789,6 +809,28 @@ def webform_pr_status(t: Target, number: int, verb: str) -> None:
     wf.post(form.group(1), {"content": "", "_csrf": wf.csrf_of(page), "status": status})
 
 
+def _enrich_pr_row(t: Target, row: dict[str, Any]) -> dict[str, Any]:
+    """One issues-API read per displayed row: url, author, branch refs, merged."""
+    number = row["number"]
+    issue: dict[str, Any] = {}
+    try:
+        issue = api(t, "GET", f"{_owner_repo(t)}/issues/{number}")
+    except SystemExit as exc:
+        print(f"note: could not enrich PR #{number} via the issues API: {exc}", file=sys.stderr)
+    pr = issue.get("pull_request") or {}
+    user = issue.get("user") or {}
+    return {
+        "number": number,
+        "title": row.get("title") or issue.get("title") or "",
+        "state": issue.get("state") or row.get("state") or "",
+        "html_url": issue.get("html_url") or f"{t.web_url}/pulls/{number}",
+        "user": {"login": user.get("login") or ""},
+        "base": {"ref": (pr.get("base") or {}).get("ref") or ""},
+        "head": {"ref": (pr.get("head") or {}).get("ref") or ""},
+        "merged": bool(pr.get("merged")),
+    }
+
+
 def pr_list(t: Target, state: str, base: str | None, head: str | None, limit: int, json_mode: bool) -> None:
     """Gogs has no PR list API (the issues list excludes PRs). Scrape /pulls."""
     if base or head:
@@ -797,14 +839,43 @@ def pr_list(t: Target, state: str, base: str | None, head: str | None, limit: in
     data = webform_pr_list(t, states)
     rows = [{"number": r.get("number"), "title": r.get("title"), "state": s}
             for s in states for r in data.get(s, [])]
-    emit(rows[:limit], json_mode, _fmt_pr_list)
+    # Only the rows that survive --limit are enriched (one issues-API GET each).
+    emit([_enrich_pr_row(t, row) for row in rows[:limit]], json_mode, _fmt_pr_list)
 
 
-def pr_create(t: Target, base: str, head: str | None, title: str, body: str, draft: bool, json_mode: bool) -> None:
+def _current_branch(t: Target) -> str:
+    if not t.repo_root:
+        raise SystemExit("pr create: --head is required (no git repo to read the current branch).")
+    branch = run_git(Path(t.repo_root), ["rev-parse", "--abbrev-ref", "HEAD"])
+    if branch == "HEAD":
+        raise SystemExit("pr create: current branch is detached HEAD; pass --head explicitly.")
+    return branch
+
+
+def _remote_branch_names(t: Target) -> set[str]:
+    """All branch names on the remote, paging until the API returns an empty page."""
+    names: set[str] = set()
+    page = 1
+    while page <= 50:
+        batch = api(t, "GET", f"{_owner_repo(t)}/branches?page={page}")
+        if not batch:
+            break
+        names.update(str(b.get("name")) for b in batch if b.get("name"))
+        page += 1
+    return names
+
+
+def pr_create(t: Target, base: str | None, head: str | None, title: str, body: str, draft: bool, json_mode: bool) -> None:
+    base = resolve_base(t, base)
     if not head:
-        if not t.repo_root:
-            raise SystemExit("pr create: --head is required (no git repo to read the current branch).")
-        head = run_git(Path(t.repo_root), ["rev-parse", "--abbrev-ref", "HEAD"])
+        head = _current_branch(t)
+    if head == "HEAD":
+        raise SystemExit("pr create: --head resolved to detached HEAD; pass --head explicitly.")
+    if head == base:
+        raise SystemExit(f"pr create: head and base are the same branch ('{head}'); choose a different head branch.")
+    if head not in _remote_branch_names(t):
+        raise SystemExit(f"pr create: head branch '{head}' not found on remote; push it first "
+                         f"(git push -u origin {head}).")
     if draft:
         print("note: Gogs Web UI has no draft concept; --draft ignored.", file=sys.stderr)
     number = webform_pr_create(t, base, head, title, body)
@@ -812,6 +883,31 @@ def pr_create(t: Target, base: str, head: str | None, title: str, body: str, dra
     if not verified.get("pull_request"):
         raise SystemExit(f"pr create: form reported #{number} but the issues API has no pull_request for it.")
     emit(verified, json_mode, _fmt_pr)
+
+
+def pr_comment(t: Target, number: int, body: str, json_mode: bool) -> None:
+    """PRs are issues: post issues/:n/comments and verify through the API."""
+    if not body.strip():
+        raise SystemExit("pr comment: --body (or -F) is required and must not be empty.")
+    data = api(t, "GET", f"{_owner_repo(t)}/issues/{number}")
+    if not data.get("pull_request"):
+        raise SystemExit(f"#{number} is an issue, not a pull request.")
+    created = api(t, "POST", f"{_owner_repo(t)}/issues/{number}/comments",
+                  {"body": body}, ok=(200, 201))
+    comment_id = created.get("id")
+    found: dict[str, Any] | None = None
+    page = 1
+    while page <= 20 and comment_id is not None:
+        batch = api(t, "GET", f"{_owner_repo(t)}/issues/{number}/comments?page={page}")
+        if not batch:
+            break
+        found = next((c for c in batch if c.get("id") == comment_id), None)
+        if found is not None:
+            break
+        page += 1
+    if found is None:
+        raise SystemExit(f"pr comment: comment was posted but not found via the issues API for #{number}.")
+    emit(found, json_mode, _fmt_comment)
 
 
 EXIT_SOFT = 2  # non-zero warning: operation diagnosed but did not succeed (e.g. empty-diff merge)
@@ -913,8 +1009,8 @@ common workflows (params via `gogs-cli <cmd> --help`; OWNER/REPO defaults to ori
 
   issue -> branch -> PR -> merge -> close:
     gogs-cli issue create --title "Fix reconnect" --body-file body.md
-    gogs-cli issue develop 29                  # -> branch 29-fix-reconnect (off develop)
-    gogs-cli pr create --title "Fix reconnect" # base=develop, head=current branch
+    gogs-cli issue develop 29                  # -> branch 29-fix-reconnect (off default branch)
+    gogs-cli pr create --title "Fix reconnect" # base=default branch, head=current branch
     gogs-cli pr view <n>                       # verify Open
     gogs-cli pr merge <n>                      # after acceptance; verify Merged
     gogs-cli issue comment 29 --body "result..."; gogs-cli issue close 29
@@ -975,7 +1071,7 @@ Add --json anywhere for machine-readable output.
     ic.add_argument("--closed", action="store_true")
     ic.set_defaults(func=lambda a: issue_create(_tgt(a), a.title, read_text(a.body, a.body_file), a.assignee, a.milestone, a.label, a.closed, a.json))
 
-    ie = issue_sub.add_parser("edit", help="Edit an issue (title/body/state).")
+    ie = issue_sub.add_parser("edit", help="Edit an issue (title/body/state; Gogs 0.11 ignores labels on PATCH — use issue create --label).")
     _add_target(ie)
     ie.add_argument("number", type=int)
     ie.add_argument("--title")
@@ -1003,7 +1099,7 @@ Add --json anywhere for machine-readable output.
     idv = issue_sub.add_parser("develop", help="Create a local branch off --base named from an issue (gh-style).")
     _add_target(idv)
     idv.add_argument("number", type=int)
-    idv.add_argument("--base", default="develop", help="Branch to start from. Default: develop.")
+    idv.add_argument("--base", default=None, help="Branch to start from. Default: repository default branch (fallback develop).")
     idv.add_argument("--name", help="Override branch name (default: <number>-<title-slug>).")
     idv.set_defaults(func=lambda a: issue_develop(_tgt(a), a.number, a.base, a.name, a.json))
 
@@ -1015,7 +1111,7 @@ Add --json anywhere for machine-readable output.
     ll.set_defaults(func=lambda a: label_list(_tgt(a), a.json))
 
     # pr ---------------------------------------------------------------------
-    pr = sub.add_parser("pr", help="Pull requests (view via API; list/create/merge/close/reopen via Web UI forms).")
+    pr = sub.add_parser("pr", help="Pull requests (view/comment via API; list/create/merge/close/reopen via Web UI forms).")
     pr_sub = pr.add_subparsers(dest="action", required=True)
 
     pl = pr_sub.add_parser("list", help="List pull requests (Web UI scrape; no PR list API).")
@@ -1031,14 +1127,20 @@ Add --json anywhere for machine-readable output.
     pv.add_argument("number", type=int)
     pv.set_defaults(func=lambda a: pr_view(_tgt(a), a.number, a.json))
 
-    pc = pr_sub.add_parser("create", help="Create a pull request (Web UI form).")
+    pc = pr_sub.add_parser("create", help="Create a pull request (Web UI form; head is validated on the remote).")
     _add_target(pc)
-    pc.add_argument("--base", default="develop", help="Base (target) branch. Default: develop.")
-    pc.add_argument("--head", help="Head (source) branch. Default: current git branch.")
+    pc.add_argument("--base", default=None, help="Base (target) branch. Default: repository default branch (fallback develop).")
+    pc.add_argument("--head", help="Head (source) branch. Default: current git branch (detached HEAD errors).")
     pc.add_argument("--title", required=True)
     _add_body(pc)
     pc.add_argument("--draft", action="store_true")
     pc.set_defaults(func=lambda a: pr_create(_tgt(a), a.base, a.head, a.title, read_text(a.body, a.body_file), a.draft, a.json))
+
+    pcm = pr_sub.add_parser("comment", help="Comment on a pull request (issues API).")
+    _add_target(pcm)
+    pcm.add_argument("number", type=int)
+    _add_body(pcm)
+    pcm.set_defaults(func=lambda a: pr_comment(_tgt(a), a.number, read_text(a.body, a.body_file), a.json))
 
     pm = pr_sub.add_parser("merge", help="Merge a pull request (Web UI form).")
     _add_target(pm)

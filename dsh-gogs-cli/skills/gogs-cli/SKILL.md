@@ -1,6 +1,6 @@
 ---
 name: gogs-cli
-description: Reusable, agent-agnostic Gogs CLI mirroring the GitHub CLI (`gh`) command surface. Repos, issues (list/view/create/edit/close/reopen/comment, plus gh-style `issue develop` to branch from an issue), and labels (read-only) over the Gogs API; pull requests (Gogs exposes no PR API) via headless Web-UI form POSTs — list/create/merge/close/reopen, no browser needed. Every webform write is verified through the API before success is reported. Base URL comes from config with optional GOGS_FALLBACK_URLS probing, so the same invocation works from several networks. Use for anything read/write against a Gogs instance. Cross-platform (macOS/Linux/containers), Python 3 stdlib, stateless; no workflow mapping.
+description: Reusable, agent-agnostic Gogs CLI mirroring the GitHub CLI (`gh`) command surface. Repos, issues (list/view/create/edit/close/reopen/comment, plus gh-style `issue develop` to branch from an issue), and labels (read-only) over the Gogs API; pull requests (Gogs exposes no PR API) via headless Web-UI form POSTs — list/create/comment/merge/close/reopen, no browser needed. Every webform write is verified through the API before success is reported. Base URL comes from config with optional GOGS_FALLBACK_URLS probing, so the same invocation works from several networks. Use for anything read/write against a Gogs instance. Cross-platform (macOS/Linux/containers), Python 3 stdlib, stateless; no workflow mapping.
 ---
 
 # gogs-cli
@@ -64,22 +64,28 @@ gogs-cli issue edit   [OWNER/REPO] NUMBER [--title T] [--body B | -F FILE] [--st
 gogs-cli issue close  [OWNER/REPO] NUMBER [--json]
 gogs-cli issue reopen [OWNER/REPO] NUMBER [--json]
 gogs-cli issue comment [OWNER/REPO] NUMBER [--body B | -F FILE] [--json]
-gogs-cli issue develop [OWNER/REPO] NUMBER [--base B] [--name NAME] [--json]   # local branch off --base, named from the issue (gh-style)
+gogs-cli issue develop [OWNER/REPO] NUMBER [--base B] [--name NAME] [--json]   # local branch off --base (default: repo default branch)
 
 # label — API
 gogs-cli label list [OWNER/REPO] [--json]
 
-# pr — view via API; list/create/merge/close/reopen via Web UI (no PR API)
-gogs-cli pr list   [OWNER/REPO] [--state open|closed|all] [--limit N] [--json]   # Web UI scrape
-gogs-cli pr view   [OWNER/REPO] NUMBER [--json]                                   # API
-gogs-cli pr create [--base B] [--head H] --title T [--body B | -F FILE] [OWNER/REPO] [--json]  # --base default develop, --head default current branch
+# pr — view/comment via API; list/create/merge/close/reopen via Web UI (no PR API)
+gogs-cli pr list   [OWNER/REPO] [--state open|closed|all] [--limit N] [--json]   # Web UI scrape + issues-API enrichment
+gogs-cli pr view   [OWNER/REPO] NUMBER [--json]                                   # API (issues endpoint)
+gogs-cli pr comment [OWNER/REPO] NUMBER [--body B | -F FILE] [--json]             # API (issues comments)
+gogs-cli pr create [--base B] [--head H] --title T [--body B | -F FILE] [OWNER/REPO] [--json]  # base default repo default branch; head validated on remote
 gogs-cli pr merge  [OWNER/REPO] NUMBER [--merge|--squash|--rebase] [--delete-branch] [--json]
 gogs-cli pr close  [OWNER/REPO] NUMBER [--json]
 gogs-cli pr reopen [OWNER/REPO] NUMBER [--json]
 ```
 
+`issue edit` 不支持标签：Gogs 0.11 的 `PATCH /issues/:n` 会接受请求但忽略
+`labels`（实测），因此标签只在 `issue create --label` 生效；不要对 edit 传标签。
+
 `--json` switches any command to machine-readable JSON output (the raw API
-object) so other tools/agents can compose. `--label NAME` is resolved to label
+object) so other tools/agents can compose. `pr list --json` 的每行还带
+`html_url`、`user.login`、`merged`，以及 `base.ref`/`head.ref`（本实例的
+issues API 不返回分支信息，这两个字段为空串）。`--label NAME` is resolved to label
 IDs via the labels API (Gogs accepts IDs only) — unknown name → error.
 
 Exit codes: 0 success · 1 failure · 2 soft warning — `pr merge` that cannot
@@ -95,9 +101,16 @@ Gogs exposes **no** pull-request API (`/pulls` returns 404), and the issues list
 **webform**: Python-stdlib session login + CSRF form POSTs, no browser and no OS
 dependency, identical behavior on macOS, Linux, and containers:
 
-- `pr list` scrapes `/pulls?type=all&state=…` (paginated)
-- `pr create` POSTs the compare-page form (`title`/`content`); the redirect
-  target carries the new PR number
+- `pr list` scrapes `/pulls?type=all&state=…` (paginated), then enriches only
+  the displayed rows (after `--limit`) with one `GET /issues/:n` each:
+  `html_url`, `user.login`, `merged`; this Gogs's issues API does not expose
+  base/head, so those refs are empty
+- `pr create` resolves `--base` from the repository `default_branch` (fallback
+  `develop`), validates `--head` (not detached `HEAD`, not equal to base, and
+  present in the remote branch list via paginated `GET /branches`), then POSTs
+  the compare-page form (`title`/`content`); the redirect target carries the new
+  PR number
+- `pr comment` posts `issues/:n/comments` and verifies through the comments API
 - `pr merge` POSTs the `/pulls/N/merge` form (`merge_style`)
 - `pr close/reopen` POST the comment form's hidden `status` field
   (`close`/`reopen`)
@@ -105,7 +118,8 @@ dependency, identical behavior on macOS, Linux, and containers:
 
 For every write, `gogs-cli` **verifies the real remote state through the issues
 API** (e.g. `pull_request.merged === true`, or issue `state`) before reporting
-success — a submitted form alone is never reported as success.
+success — a submitted form alone is never reported as success. `pr comment` is
+verified by reading the comment back from the issues comments API.
 
 `pr merge` that **cannot proceed** (empty-diff / nothing-to-merge, conflict, or
 already-merged) is reported as a **non-zero warning (exit 2)**, not a hard
@@ -120,7 +134,10 @@ If this Gogs offers only one merge style (e.g. `create_merge_commit` only),
 
 Limitations: the `/pulls` closed tab groups merged PRs as "closed" — use
 `pr view N` for the precise merged state; `--base/--head` are not supported by
-`pr list`.
+`pr list`. Gogs 0.11 ignores `labels` on `PATCH /issues/:n`, so issue labels can
+only be set at creation (`issue create --label`), not edited. This Gogs's issues
+API exposes only `merged`/`merged_at` for PRs, so `pr list` cannot fill
+`base.ref`/`head.ref` (the fields are present but empty).
 
 ## Token safety
 
