@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session history reader",
+    "description": "Registers the read-only `session_read` tool: read the user/assistant message text of any Session on this Host by id from its complete raw log (including messages a later compaction or replacement removed), with offset/limit paging and per-message clipping. Only user/assistant text is returned — no system instructions, tool calls, or tool results. It never resumes a Session and applies no workspace restriction."
+  }
+}

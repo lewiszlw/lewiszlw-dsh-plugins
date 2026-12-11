@@ -28,6 +28,9 @@
     # the package itself comes from the DSH installation.
     - id: tool-session-list
       name: '@deepseek-ai/dsh-tool-session-list'
+    - id: tool-session-read
+      name: 'dsh-tool-session-read'
+      config: {}
 
 # Enable the official cross-session messaging tool from @deepseek-ai/dsh-web-app.
 # The row is disabled by default there; this bundle turns it on for Web profiles.

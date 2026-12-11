@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Session history reader">
+  <g fill="none" stroke="#4C6FFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="7" y="5.5" width="22" height="25" rx="3"/>
+    <path d="M12 11h12M12 16h12M12 21h8"/>
+    <path d="M22.5 25.5v6M19.5 28.5h6"/>
+  </g>
+</svg>

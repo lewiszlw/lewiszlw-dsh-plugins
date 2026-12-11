@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "会话历史读取",
+    "description": "注册只读工具 session_read：按会话 ID 读取本 Host 任意会话的用户/助手消息文本，读取完整原始日志（含被压缩/替换的历史），支持 offset/limit 分页与逐条裁剪。只返回 user/assistant 文本，不含 system 指令与工具调用/结果；不唤醒会话、不限制工作区。"
+  }
+}

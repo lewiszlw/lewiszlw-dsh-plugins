@@ -1,7 +1,7 @@
 {
   "name": "lewiszlw-dsh-plugins",
   "version": "0.1.0",
-  "description": "Profile bundle for DeepSeek Harness: Magpie gateway models, quick commands above the composer, a session-panel Git branch row, a Gogs CLI skill, and Atlassian MCP tools.",
+  "description": "Profile bundle for DeepSeek Harness: Magpie gateway models, quick commands, a session-panel Git branch row, a Gogs CLI skill, Atlassian MCP tools, and a session history reader.",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -15,6 +15,7 @@
     "dsh-mcp-atlassian": "link:./dsh-mcp-atlassian",
     "dsh-quick-commands": "link:./dsh-quick-commands",
     "dsh-session-panel-git-branch": "link:./dsh-session-panel-git-branch",
+    "dsh-tool-session-read": "link:./dsh-tool-session-read",
     "zod": "^4.6.6"
   },
   "files": [

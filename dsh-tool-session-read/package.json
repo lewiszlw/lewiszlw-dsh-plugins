@@ -1,0 +1,26 @@
+{
+  "name": "dsh-tool-session-read",
+  "version": "0.1.0",
+  "description": "DSH 只读工具 session_read：读取本 Host 任意会话的完整历史（当前模型上下文或原始日志），支持分页与裁剪。",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "dsh": "^0.2.3-alpha.4",
+    "node": ">=20"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "locale/*.json",
+    "icon.svg",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": "*"
+  }
+}
