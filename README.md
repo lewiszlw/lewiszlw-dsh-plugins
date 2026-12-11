@@ -1,6 +1,6 @@
 # lewiszlw-dsh-plugins
 
-一个 DSH（DeepSeek Harness）profile bundle 仓库，当前 bundle 包含四个插件：
+一个 DSH（DeepSeek Harness）profile bundle 仓库，当前 bundle 包含五个插件：
 
 | 插件 | 版本 | 作用 |
 | --- | --- | --- |
@@ -8,15 +8,16 @@
 | `dsh-quick-commands` | `0.1.0` | 输入框上方固定一排快捷指令按钮，支持通用指令与按工作区分组的指令 |
 | `dsh-session-panel-git-branch` | `0.1.0` | 在会话面板的“环境”区块显示当前环境的 git 分支名 |
 | `dsh-gogs-cli` | `0.1.0` | Gogs skill：附带 gh 风格的 `gogs-cli`（Python），注册为 `gogs-cli` skill，覆盖仓库/Issue/标签/PR |
+| `dsh-mcp-atlassian` | `0.1.0` | Atlassian MCP：用 upstream `mcp-atlassian`（uvx）接入 Jira/Confluence，设置页把 URL/token 存入 credentials |
 
-`dsh-quick-commands`、`dsh-session-panel-git-branch`、`dsh-gogs-cli` 都是本 bundle 的依赖，不是需要单独安装的 bundle。
+`dsh-quick-commands`、`dsh-session-panel-git-branch`、`dsh-gogs-cli`、`dsh-mcp-atlassian` 都是本 bundle 的依赖，不是需要单独安装的 bundle。
 
 ## 结构
 
 ```
 lewiszlw-dsh-plugins/
-├── package.json          # 本 bundle：dsh.bundle.patch；依赖 dsh-magpie-connect、zod 和三个 link: 插件
-├── cordis.patch.yml      # 本 bundle 层：插入 dsh-magpie-connect、quick-commands、session-panel-git-branch、gogs 行
+├── package.json          # 本 bundle：dsh.bundle.patch；依赖 dsh-magpie-connect、zod 和四个 link: 插件
+├── cordis.patch.yml      # 本 bundle 层：插入 dsh-magpie-connect、quick-commands、session-panel-git-branch、gogs、mcp-atlassian 行
 ├── README.md
 ├── dsh-quick-commands/   # 快捷指令插件（本 bundle 的依赖，不是独立 bundle）
 │   ├── package.json      # dsh.client（web）；zod 依赖 + storage-domain peer，没有 dsh.bundle
@@ -33,7 +34,7 @@ lewiszlw-dsh-plugins/
 │   ├── locale/{zh,en}.json
 │   ├── icon.svg
 │   └── README.md
-└── dsh-gogs-cli/         # Gogs skill 插件（本 bundle 的依赖，不是独立 bundle）
+├── dsh-gogs-cli/         # Gogs skill 插件（本 bundle 的依赖，不是独立 bundle）
 │   ├── package.json      # Host 插件；没有 dsh.bundle
 │   ├── index.js          # 注册 gogs-cli 运行时 skill（resourceBase 指向 skills/gogs-cli）
 │   ├── skills/gogs-cli/  # SKILL.md + scripts/gogs-cli（Python）+ references/gogs-api.md
@@ -41,6 +42,13 @@ lewiszlw-dsh-plugins/
 │   ├── locale/{zh,en}.json
 │   ├── icon.svg
 │   └── README.md
+└── dsh-mcp-atlassian/    # Atlassian MCP 插件（本 bundle 的依赖，不是独立 bundle）
+    ├── package.json      # Host + Web client（设置页）；没有 dsh.bundle
+    ├── index.js          # 凭据读写 + ctx.mcpManager 注册 uvx mcp-atlassian + 路由
+    ├── client.js         # 设置 → Atlassian MCP
+    ├── locale/{zh,en}.json
+    ├── icon.svg
+    └── README.md
 ```
 
 `package.json` 里的 `dependencies` 决定装哪些插件，`cordis.patch.yml` 里的插入行决定它们怎么挂载。
@@ -74,6 +82,10 @@ dsh plugin --profile <profile> add /home/linwei/workspace/lewiszlw-dsh-plugins
 - **Git 分支**：无需配置。打开会话面板（会话头部的面板开关），在 **环境** 区块即显示当前
   工作目录（或所选执行环境）的 git 分支；每 30 秒刷新，非 git 仓库不显示。细节见
   [`dsh-session-panel-git-branch/README.md`](dsh-session-panel-git-branch/README.md)。
+- **Atlassian MCP**：打开 **设置 → Atlassian MCP**，填 Jira/Confluence 的 URL、用户名（可选）、Token，
+  保存后写入 credentials 并自动注册 `mcp-atlassian` MCP server。Host 需先安装 **uv**（提供 `uvx`）：
+  `curl -LsSf https://astral.sh/uv/install.sh | sh`。工具以 `mcp__atlassian__*` 出现；
+  细节见 [`dsh-mcp-atlassian/README.md`](dsh-mcp-atlassian/README.md)。
 - **Gogs**：skill + CLI 形式，配置沿用 gogs-cli。在进程环境（如 `$DSH_HOME/.env`）、
   `<repo>/.gogs.local.env` 或 `~/.config/gogs-cli/config` 里设置 `GOGS_BASE_URL`、`GOGS_TOKEN`；
   PR 的列表与写操作还需要 `GOGS_USERNAME`、`GOGS_PASSWORD`（无头 Web 表单）。Agent 加载

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Atlassian MCP",
+    "description": "通过开源 mcp-atlassian 接入 Jira 与 Confluence：Host 用 uvx 启动 MCP server，把上游工具注册成 mcp__atlassian__*；设置页把服务 URL 与 token 写入 credentials（不写入配置文件），保存后自动重新注册。支持 Cloud（邮箱 + API token）与 Server/Data Center（Personal Access Token）。"
+  }
+}

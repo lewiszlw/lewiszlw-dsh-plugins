@@ -20,6 +20,9 @@
     - id: gogs-cli
       name: 'dsh-gogs-cli'
       config: {}
+    - id: mcp-atlassian
+      name: 'dsh-mcp-atlassian'
+      config: {}
 
 # Enable the official cross-session messaging tool from @deepseek-ai/dsh-web-app.
 # The row is disabled by default there; this bundle turns it on for Web profiles.

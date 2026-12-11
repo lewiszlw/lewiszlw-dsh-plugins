@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Atlassian MCP",
+    "description": "Connect Jira and Confluence through the open-source mcp-atlassian server: the Host starts it with uvx and registers its tools as mcp__atlassian__*; a Settings page stores the service URLs and tokens in the credential store (never in configuration) and re-registers the server on save. Supports Cloud (email + API token) and Server/Data Center (personal access token)."
+  }
+}
