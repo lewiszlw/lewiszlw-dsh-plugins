@@ -23,6 +23,11 @@
     - id: mcp-atlassian
       name: 'dsh-mcp-atlassian'
       config: {}
+    # Official read-only Workspace/Session metadata tools (`list_workspace`,
+    # `list_session`). The row lives here because no shipped bundle mounts it;
+    # the package itself comes from the DSH installation.
+    - id: tool-session-list
+      name: '@deepseek-ai/dsh-tool-session-list'
 
 # Enable the official cross-session messaging tool from @deepseek-ai/dsh-web-app.
 # The row is disabled by default there; this bundle turns it on for Web profiles.
